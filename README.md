@@ -123,6 +123,12 @@ Analisis dilakukan menggunakan bahasa pemrograman **R** dengan pendekatan **Jack
 
 ---
 
-## 📚 Referensi
-1. Badan Pusat Statistik Provinsi Lampung. (2025). *Persentase Penduduk Miskin Menurut Kabupaten/Kota di Provinsi Lampung, Maret 2025 (Susenas)*. [https://lampung.bps.go.id](https://lampung.bps.go.id)
-2. Tim Dosen Komputasi Statistik. (2026). *Teknik Resampling: Jackknife*. Materi Kuliah Komputasi Statistik, Pertemuan 9, Institut Teknologi Sumatera.
+## Referensi
+
+1. Badan Pusat Statistik Provinsi Lampung, "Persentase penduduk miskin menurut kabupaten/kota di Provinsi Lampung, Maret 2025," *Survei Sosial Ekonomi Nasional (Susenas) Maret 2025*, 2025. [Daring]. Tersedia: https://lampung.bps.go.id
+2. Tim Dosen Komputasi Statistik, "Teknik resampling: Jackknife," materi kuliah *Komputasi Statistik*, Pertemuan 9, Institut Teknologi Sumatera, 2026.
+3. R. J. Sihombing dan E. Simamora, "Metode Jackknife dan metode Bootstrap dalam estimasi kurtosis dan skewness," *KARISMATIKA: Kumpulan Artikel Ilmiah, Informatika, Statistik, Matematika dan Aplikasi*, vol. 8, no. 2, 2022, doi: 10.24114/jmk.v8i2.34206.
+4. L. Cruz, J. Blanco, dan R. Giraldo, "Bootstrap versus jackknife: Confidence intervals, hypothesis testing, density estimation, and kernel regression," *Revista Ciencia en Desarrollo*, vol. 15, no. 2, hlm. 143–152, 2024.
+5. N. T. Yulinda, Supriyanto, dan B. H. Guswanto, "Penerapan metode Jackknife Ridge Regression untuk mengatasi multikolinearitas (studi kasus: kemiskinan di Provinsi Jawa Tengah)," *Jurnal Ilmiah Matematika dan Pendidikan Matematika (JMP)*, vol. 17, no. 1, hlm. 73–86, 2025.
+6. A. H. Arrasyid, D. Ispriyanti, dan A. Hoyyi, "Metode Modified Jackknife Ridge Regression dalam penanganan multikolinieritas (studi kasus Indeks Pembangunan Manusia di Jawa Tengah)," *Jurnal Gaussian*, vol. 10, no. 1, hlm. 104–113, 2021.
+7. N. N. Rohma, H. Pramoedyo, dan S. Astutik, "Perbandingan pendugaan metode ordinary kriging dan metode ordinary kriging dengan teknik jackknife," *MAP (Mathematics and Applications) Journal*, vol. 4, no. 2, hlm. 101–111, 2022.
