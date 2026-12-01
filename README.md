@@ -39,14 +39,20 @@ Analisis dilakukan menggunakan bahasa pemrograman **R** dengan pendekatan **Jack
 1. **Validasi Data Otomatis:** Memastikan jumlah observasi $n = 15$, tipe data numerik pada rentang $0 - 100$, serta bebas dari duplikasi maupun nilai kosong.
 2. **Pembentukan Subsampel:** Membentuk 15 subsampel berukuran $n - 1 = 14$ dengan menghapus satu wilayah pada setiap iterasi ke-$i$ untuk menghitung $\theta_{(-i)}$.
 3. **Perhitungan Ukuran Jackknife:**
-   - **Rata-rata Replikasi:** $\theta_{(\cdot)} = \frac{1}{n} \sum_{i=1}^{n} \theta_{(-i)}$
-   - **Bias Jackknife:** $\text{Bias}_J = (n - 1)(\theta_{(\cdot)} - \theta)$
-   - **Pseudo-value:** $Q_i = n\theta - (n - 1)\theta_{(-i)}$
-   - **Estimasi Terkoreksi:** $\theta_J = \frac{1}{n} \sum_{i=1}^{n} Q_i = \theta - \text{Bias}_J$
-   - **Variansi & Standard Error:** $\text{Var}_J = \frac{n-1}{n} \sum_{i=1}^{n} (\theta_{(-i)} - \theta_{(\cdot)})^2$, $\quad \text{SE}_J = \sqrt{\text{Var}_J}$
-   - **Perkiraan MSE:** $\text{MSE}_J = \text{Var}_J + \text{Bias}_J^2$
-4. **Analisis Sensitivitas:** Menghitung selisih $\Delta_i = \theta_{(-i)} - \theta$ dan mengurutkan berdasarkan nilai mutlak terbesar $|\Delta_i|$.
+   * **Rata-rata Replikasi:**
+     $$\theta_{(\cdot)} = \frac{1}{n} \sum_{i=1}^{n} \theta_{(-i)}$$
+   * **Bias Jackknife:**
+     $$\text{Bias}_J = (n - 1)(\theta_{(\cdot)} - \theta)$$
+   * **Pseudo-value:**
+     $$Q_i = n\theta - (n - 1)\theta_{(-i)}$$
+   * **Estimasi Terkoreksi:**
+     $$\theta_J = \frac{1}{n} \sum_{i=1}^{n} Q_i = \theta - \text{Bias}_J$$
+   * **Variansi & Standard Error:**
+     $$\text{Var}_J = \frac{n-1}{n} \sum_{i=1}^{n} \left(\theta_{(-i)} - \theta_{(\cdot)}\right)^2, \quad \text{SE}_J = \sqrt{\text{Var}_J}$$
+   * **Perkiraan MSE:**
+     $$\text{MSE}_J = \text{Var}_J + \text{Bias}_J^2$$
 
+4. **Analisis Sensitivitas:** Menghitung selisih $\Delta_i = \theta_{(-i)} - \theta$ dan mengurutkan berdasarkan nilai mutlak terbesar $|\Delta_i|$.
 ---
 
 ## 📈 Ringkasan Hasil
