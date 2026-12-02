@@ -1,0 +1,214 @@
+---
+title: "Penerapan Metode Resampling Jackknife untuk Estimasi dan Analisis Sensitivitas Tingkat Kemiskinan Kabupaten/Kota di Provinsi Lampung Tahun 2025"
+author: "Kelompok 1 RC | Komputasi Statistik | ITERA"
+output:
+  pdf_document:
+    latex_engine: pdflatex
+    toc: true
+    number_sections: true
+  html_document:
+    toc: true
+    number_sections: true
+fontsize: 10pt
+geometry: margin=2.2cm
+header-includes:
+  - \usepackage{booktabs}
+  - \usepackage{fvextra}
+  - \DefineVerbatimEnvironment{Highlighting}{Verbatim}{breaklines,commandchars=\\\{\}}
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE, warning = TRUE,
+                      message = FALSE, error = FALSE,
+                      fig.width = 7, fig.height = 4.5,
+                      fig.align = "center", out.width = "95%")
+options(width = 75, scipen = 6)
+```
+
+# Pendahuluan
+
+Analisis menggunakan persentase penduduk miskin Maret 2025 pada seluruh 15 kabupaten/kota Provinsi Lampung. Tujuannya adalah mendemonstrasikan Jackknife Delete-1 untuk estimasi rata-rata, simpangan baku sampel, dan koefisien variasi (CV), serta menilai sensitivitas statistik terhadap penghapusan setiap wilayah. Rata-rata antarwilayah tidak sama dengan persentase kemiskinan tingkat provinsi yang berbobot penduduk.
+
+# Import dan pemeriksaan data
+
+Letakkan file Rmd dan CSV pada folder yang sama. Kode menerima dua nama CSV yang digunakan kelompok. Seluruh perhitungan dilakukan di dokumen ini tanpa `source()` maupun skrip R tambahan.
+
+```{r import}
+kandidat <- c("dataset_gabungan_bps_lampung_2025.csv",
+              "dataset_gabungan_bps_lampung_2025(2).csv")
+tersedia <- kandidat[file.exists(kandidat)]
+if (length(tersedia) == 0L) {
+  stop("CSV tidak ditemukan. Simpan CSV satu folder dengan Rmd.")
+}
+file_data <- tersedia[1]
+data <- read.csv(file_data, fileEncoding = "UTF-8-BOM",
+                 stringsAsFactors = FALSE, check.names = FALSE)
+kolom <- c("kabupaten_kota", "persentase_penduduk_miskin_maret")
+if (!all(kolom %in% names(data))) {
+  stop("Nama kolom CSV tidak sesuai dengan dataset penelitian.")
+}
+wilayah <- trimws(as.character(data[[kolom[1]]]))
+y <- suppressWarnings(as.numeric(as.character(data[[kolom[2]]])))
+n <- length(y)
+stopifnot(n == 15L, all(is.finite(y)), all(y >= 0 & y <= 100),
+          !anyNA(wilayah), all(nzchar(wilayah)),
+          anyDuplicated(wilayah) == 0L)
+knitr::kable(data.frame(Wilayah = wilayah, Kemiskinan = y),
+             digits = 2, col.names = c("Kabupaten/Kota", "Kemiskinan (%)"),
+             caption = "Data kemiskinan Maret 2025")
+```
+
+# Statistik deskriptif
+
+Simpangan baku dihitung dengan pembagi $n-1$; koefisien variasi dinyatakan sebagai persentase, $CV=100s/\bar y$.
+
+```{r deskriptif}
+cv <- function(x) {
+  stopifnot(mean(x) > 0)
+  100 * sd(x) / mean(x)
+}
+deskriptif <- data.frame(
+  Statistik = c("Jumlah wilayah", "Minimum", "Maksimum", "Rata-rata",
+                "Median", "Simpangan baku", "CV (%)"),
+  Nilai = c(n, min(y), max(y), mean(y), median(y), sd(y), cv(y))
+knitr::kable(deskriptif, digits = 6, caption = "Statistik deskriptif")
+```
+
+```{r grafik-aktual}
+ix <- order(y)
+par(mar = c(4.5, 11, 1, 1))
+barplot(y[ix], names.arg = wilayah[ix], horiz = TRUE, las = 1,
+        col = "#34699A", border = NA, cex.names = 0.75,
+        xlab = "Persentase penduduk miskin (%)")
+abline(v = mean(y), lty = 2, col = "gray35")
+```
+
+# Metode Jackknife Delete-1
+
+Untuk statistik $\hat\theta=T(y_1,\ldots,y_n)$, hitung replikasi $\hat\theta_{(-i)}$ dari data tanpa wilayah ke-$i$. Terdapat 15 subsampel yang masing-masing berisi 14 observasi.
+
+$$\bar\theta_{(-)}=\frac{1}{n}\sum_{i=1}^n\hat\theta_{(-i)},\qquad \widehat{Bias}_J=(n-1)(\bar\theta_{(-)}-\hat\theta).$$
+$$Q_i=n\hat\theta-(n-1)\hat\theta_{(-i)},\qquad \hat\theta_J=\frac{1}{n}\sum_i Q_i=\hat\theta-\widehat{Bias}_J.$$
+$$\widehat{Var}_J=\frac{n-1}{n}\sum_i(\hat\theta_{(-i)}-\bar\theta_{(-)})^2,\qquad SE_J=\sqrt{\widehat{Var}_J}.$$
+$$\widehat{MSE}_J=\widehat{Var}_J+\widehat{Bias}_J^2.$$
+
+MSE di atas adalah perkiraan untuk estimator awal, bukan MSE empiris terhadap parameter yang diketahui. Perubahan akibat penghapusan wilayah adalah $\Delta_i=\hat\theta_{(-i)}-\hat\theta$.
+
+```{r fungsi-jackknife}
+jackknife <- function(x, stat) {
+  n <- length(x)
+  stopifnot(n >= 3L)
+  theta <- stat(x)
+  loo <- vapply(seq_len(n), function(i) stat(x[-i]), numeric(1))
+  theta_bar <- mean(loo)
+  bias <- (n - 1) * (theta_bar - theta)
+  variansi <- (n - 1) / n * sum((loo - theta_bar)^2)
+  pseudo <- n * theta - (n - 1) * loo
+  koreksi <- theta - bias
+  stopifnot(isTRUE(all.equal(mean(pseudo), koreksi)),
+            isTRUE(all.equal(var(pseudo) / n, variansi)))
+  ringkas <- c(theta, theta_bar, bias, koreksi, variansi,
+               sqrt(variansi), variansi + bias^2)
+  list(ringkas = ringkas, loo = loo, pseudo = pseudo,
+       delta = loo - theta)
+}
+statistik <- list("Rata-rata" = mean, "Simpangan baku" = sd,
+                  "CV (%)" = cv)
+res <- lapply(statistik, function(f) jackknife(y, f))
+stopifnot(abs(res[[1]]$ringkas[3]) < 1e-10,
+          isTRUE(all.equal(res[[1]]$ringkas[6], sd(y) / sqrt(n))))
+```
+
+# Hasil estimasi Jackknife
+
+```{r ringkasan}
+ringkasan <- data.frame(
+  Ukuran = c("Estimasi awal", "Rata-rata replikasi", "Bias Jackknife",
+             "Estimasi terkoreksi", "Variansi", "Standard error",
+             "Perkiraan MSE"),
+  Rata_rata = res[[1]]$ringkas,
+  Simpangan_baku = res[[2]]$ringkas,
+  CV = res[[3]]$ringkas)
+knitr::kable(ringkasan, digits = 6,
+             col.names = c("Ukuran", "Rata-rata", "Simp. baku", "CV (%)"),
+             caption = "Ringkasan estimasi Jackknife")
+```
+
+Bias Jackknife untuk rata-rata bernilai nol secara aljabar. Dengan asumsi sampel independen dari superpopulasi, SE Jackknife rata-rata sama dengan $s/\sqrt n$. Statistik nonlinier seperti simpangan baku dan CV menghasilkan koreksi bias yang tidak nol. Hal tersebut tidak dengan sendirinya membuktikan peningkatan akurasi.
+
+# Replikasi dan pseudo-value
+
+```{r replikasi}
+replikasi <- data.frame(Wilayah = wilayah,
+                        Mean = res[[1]]$loo,
+                        SD = res[[2]]$loo,
+                        CV = res[[3]]$loo)
+knitr::kable(replikasi, digits = 5,
+             col.names = c("Wilayah dihapus", "Rata-rata", "SD", "CV (%)"),
+             caption = "Statistik dari setiap subsampel delete-1")
+pseudo <- data.frame(Wilayah = wilayah, Mean = res[[1]]$pseudo,
+                     SD = res[[2]]$pseudo, CV = res[[3]]$pseudo)
+knitr::kable(pseudo, digits = 5,
+             col.names = c("Wilayah", "Q rata-rata", "Q SD", "Q CV"),
+             caption = "Pseudo-value Jackknife")
+```
+
+# Analisis sensitivitas
+
+Peringkat dibuat menurut nilai absolut perubahan, secara terpisah untuk setiap statistik.
+
+```{r sensitivitas}
+sensitivitas <- data.frame(Wilayah = wilayah,
+                           Mean = res[[1]]$delta,
+                           SD = res[[2]]$delta,
+                           CV = res[[3]]$delta)
+sensitivitas <- sensitivitas[order(-abs(sensitivitas$Mean)), ]
+knitr::kable(sensitivitas, digits = 5, row.names = FALSE,
+             col.names = c("Wilayah dihapus", "Delta mean", "Delta SD", "Delta CV"),
+             caption = "Perubahan statistik setelah penghapusan wilayah")
+peringkat <- do.call(rbind, lapply(seq_along(res), function(j) {
+  ix <- head(order(-abs(res[[j]]$delta)), 3)
+  data.frame(Statistik = names(res)[j], Peringkat = seq_along(ix),
+             Wilayah = wilayah[ix], Delta = res[[j]]$delta[ix])
+}))
+knitr::kable(peringkat, digits = 5, row.names = FALSE,
+             caption = "Tiga wilayah paling sensitif per statistik")
+```
+
+```{r fungsi-grafik}
+grafik_sensitivitas <- function(j, satuan) {
+  delta <- res[[j]]$delta
+  ix <- order(abs(delta))
+  par(mar = c(4.5, 11, 1, 1))
+  barplot(delta[ix], names.arg = wilayah[ix], horiz = TRUE,
+          las = 1, cex.names = 0.75, border = NA,
+          col = ifelse(delta[ix] < 0, "#34699A", "#C78132"),
+          xlab = satuan)
+  abline(v = 0, col = "gray40")
+}
+```
+
+```{r grafik-mean, fig.cap="Sensitivitas rata-rata"}
+grafik_sensitivitas(1, "Perubahan rata-rata (poin persentase)")
+```
+
+```{r grafik-sd, fig.cap="Sensitivitas simpangan baku"}
+grafik_sensitivitas(2, "Perubahan simpangan baku (poin persentase)")
+```
+
+```{r grafik-cv, fig.cap="Sensitivitas koefisien variasi"}
+grafik_sensitivitas(3, "Perubahan CV (poin persentase)")
+```
+
+# Pembahasan dan kesimpulan
+
+Rata-rata persentase penduduk miskin antarwilayah adalah `r sprintf("%.3f", mean(y))` persen. Lampung Utara memberikan perubahan absolut terbesar pada rata-rata, simpangan baku, dan CV ketika dikeluarkan dari data. Hasil ini merupakan sensitivitas statistik, bukan pengaruh kausal atau alasan untuk menghapus wilayah dari dataset.
+
+Data mencakup seluruh 15 kabupaten/kota Lampung, sehingga statistik deskriptif untuk himpunan wilayah tersebut sudah diketahui. Bias, variansi, SE dan MSE Jackknife diposisikan sebagai ilustrasi komputasi dengan asumsi superpopulasi hipotetis yang independen dan sebanding; asumsi tersebut belum diverifikasi. Dependensi spasial mungkin ada. Tidak disajikan interval kepercayaan populasi maupun klaim bahwa koreksi bias meningkatkan akurasi. Ketidakpastian pengukuran BPS tidak dapat ditaksir dari CSV agregat ini.
+
+# Referensi
+
+- Efron, B., & Gong, G. (1983). A leisurely look at the bootstrap, the jackknife, and cross-validation. *The American Statistician*, 37(1), 36--48. DOI: 10.1080/00031305.1983.10483087.
+- Miller, R. G. (1974). The jackknife---a review. *Biometrika*, 61(1), 1--15. DOI: 10.1093/biomet/61.1.1.
+- Chernick, M. R. (2012). The jackknife: A resampling method with connections to the bootstrap. *WIREs Computational Statistics*, 4, 224--226. DOI: 10.1002/wics.202.
+- Sumber data: CSV gabungan BPS Lampung 2025 dari kelompok. Judul tabel asli, URL, dan tanggal akses perlu dilengkapi kelompok.
